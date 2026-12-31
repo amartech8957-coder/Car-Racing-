@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="hi-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Highway Race</title>
+<meta name="claude:search" content="A top-down car racing game. Steer through highway traffic, use a speed boost and try to beat your best score. Works with touch buttons or a keyboard.">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#dcefe4;--ink:#14302a;--road:#3d4650;--btn:#ffc31f;color-scheme:light;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f241f;--ink:#e6f5ee;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0f241f;--ink:#e6f5ee;color-scheme:dark}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:'Baloo 2',system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;user-select:none;-webkit-user-select:none;overflow:hidden}
+header{width:min(100% - 24px,420px);display:flex;justify-content:space-between;font-size:1.1rem;padding:6px 0}
+#wrap{flex:1;min-height:0;position:relative;aspect-ratio:2/3;max-width:100%}
+canvas{width:100%;height:100%;object-fit:contain;display:block}
+#msg{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#000a;color:#fff;text-align:center;padding:16px}
+#msg[hidden]{display:none}
+h1{margin:0;font-size:2.4rem;line-height:1.1}
+button{font:800 1.3rem 'Baloo 2',system-ui,sans-serif;background:var(--btn);color:#14302a;border:0;border-radius:14px;padding:12px 24px;box-shadow:0 4px 0 #b98700;touch-action:none;cursor:pointer}
+nav{width:min(100% - 24px,420px);display:grid;grid-template-columns:1fr 1.2fr 1fr;gap:10px;padding:10px 0 14px}
+</style>
+</head>
+<body>
+<header><span>Score <b id="s">0</b></span><span>Best <b id="b">0</b></span></header>
+<div id="wrap">
+<canvas id="c" width="400" height="600"></canvas>
+<div id="msg"><h1 id="t">Highway Race</h1><p id="p">Gaadiyon se bacho. Nitro se speed aur score dono tez badhte hain.</p><button id="go">Race shuru karo</button></div>
+</div>
+<nav><button id="L" aria-label="Left">◀</button><button id="N">Nitro</button><button id="R" aria-label="Right">▶</button></nav>
+<script>
+const $=id=>document.getElementById(id),x=$('c').getContext('2d');
+const held={L:0,R:0,N:0};
+let best=0;try{best=+localStorage.getItem('best')||0}catch(e){}
+$('b').textContent=best;
+let car,cars,score,off,gap,run=false,last=0;
+function reset(){car=200;cars=[];score=0;off=0;gap=0}
+reset();
+function drawCar(cx,y,col){
+ x.fillStyle='#111';for(const dx of[-28,18])for(const dy of[8,58])x.fillRect(cx+dx,y+dy,10,22);
+ x.fillStyle=col;x.beginPath();x.roundRect(cx-23,y,46,88,13);x.fill();
+ x.fillStyle='#bfe6ff';x.fillRect(cx-17,y+20,34,16);x.fillRect(cx-17,y+62,34,11);
+}
+function draw(){
+ x.fillStyle='#4f9d55';x.fillRect(0,0,400,600);
+ x.fillStyle='#3d4650';x.fillRect(40,0,320,600);
+ for(let y=-80+off%80;y<600;y+=80){
+  x.fillStyle='#fff';for(const lx of[118,198,278])x.fillRect(lx,y,4,42);
+  for(const ex of[32,360]){x.fillStyle='#e5383b';x.fillRect(ex,y,8,40);x.fillStyle='#fff';x.fillRect(ex,y+40,8,40)}
+ }
+ cars.forEach(o=>drawCar(o.x,o.y,o.col));
+ drawCar(car,490,'#ffc31f');
+ if(held.N&&run){x.fillStyle='#ff7a1a';x.fillRect(car-12,580,8,20);x.fillRect(car+4,580,8,20)}
+}
+function loop(t){
+ if(!run)return;
+ const d=Math.min((t-last)/1000,.04);last=t;
+ const sp=(260+Math.min(score*.5,300))*(held.N?1.7:1);
+ off+=sp*d;score+=sp*d/30;gap+=sp*d;
+ car=Math.max(66,Math.min(334,car+(held.R-held.L)*300*d));
+ if(gap>230){gap=0;cars.push({x:80+80*Math.floor(Math.random()*4),y:-100,col:['#e5383b','#2f80ed','#9b5de5','#f4f4f4'][Math.random()*4|0]})}
+ cars.forEach(o=>o.y+=sp*.75*d);
+ cars=cars.filter(o=>o.y<620);
+ $('s').textContent=score|0;
+ draw();
+ if(cars.some(o=>Math.abs(o.x-car)<44&&o.y+84>490&&o.y<574))return over();
+ requestAnimationFrame(loop);
+}
+function over(){
+ run=false;const s=score|0;
+ if(s>best){best=s;try{localStorage.setItem('best',s)}catch(e){}$('b').textContent=s}
+ $('t').textContent='Takkar ho gayi!';$('p').textContent='Aapka score: '+s;$('go').textContent='Dobara khelo';$('msg').hidden=false;
+}
+function start(){reset();held.L=held.R=held.N=0;$('msg').hidden=true;run=true;last=performance.now();requestAnimationFrame(loop)}
+$('go').onclick=start;
+for(const k of'LRN'){
+ const b=$(k);
+ b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);held[k]=1};
+ b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>held[k]=0;
+ b.oncontextmenu=e=>e.preventDefault();
+}
+const keys={ArrowLeft:'L',ArrowRight:'R',ArrowUp:'N',a:'L',d:'R',w:'N'};
+addEventListener('keydown',e=>{const k=keys[e.key];if(k){held[k]=1;e.preventDefault()}});
+addEventListener('keyup',e=>{const k=keys[e.key];if(k)held[k]=0});
+draw();
+</script>
+</body>
+</html>
