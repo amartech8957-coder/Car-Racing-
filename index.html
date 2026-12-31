@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="hi-Latn">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#14302a">
+<title>Highway Race - 3D car racing game</title>
+<meta name="description" content="Highway Race: free 3D car racing game with coins, cars, levels and online race with friends. Works on phone and PC.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#eaf7f0;--panel:#14302aee;--btn:#ffc31f;--dim:#a9c8bb;color-scheme:dark}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:#14302a;color:var(--ink);font-family:'Baloo 2',system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button,input{font:800 1rem 'Baloo 2',system-ui,sans-serif;border:0;border-radius:12px;padding:9px 14px;box-sizing:border-box}
+button{background:#2a5448;color:var(--ink);cursor:pointer;touch-action:manipulation}
+button.go,button.on{background:var(--btn);color:#14302a}
+button:disabled{opacity:.45}
+input[type=text]{width:100%;min-width:0;background:#0008;color:var(--ink);user-select:text;-webkit-user-select:text}
+#hud div{position:fixed;font-weight:800;text-shadow:0 2px 4px #000;pointer-events:none}
+#info{left:calc(12px + env(safe-area-inset-left,0px));top:calc(8px + env(safe-area-inset-top,0px));font-size:1.05rem;line-height:1.35}
+#speed{right:calc(12px + env(safe-area-inset-right,0px));top:calc(8px + env(safe-area-inset-top,0px));text-align:right;font-size:1.9rem;line-height:1}
+#big{left:0;right:0;top:30%;text-align:center;font-size:3.4rem}
+#bars{left:14px;right:14px;top:calc(110px + env(safe-area-inset-top,0px));height:4px;background:#fff8;border-radius:2px}
+#hud #bars i{position:absolute;top:-3px;width:10px;height:10px;border-radius:5px;background:#fff;border:1px solid #000}
+#nitro{left:50%;transform:translateX(-50%);bottom:calc(8px + env(safe-area-inset-bottom,0px));width:130px;height:10px;background:#0008;border-radius:5px;overflow:hidden}
+#nitro i{display:block;height:100%;background:#ff7a1a}
+.pad{padding:0;position:fixed;width:76px;height:76px;border-radius:50%;background:#14302acc;border:2px solid #fff5;font-size:1.3rem;touch-action:none;bottom:calc(26px + env(safe-area-inset-bottom,0px))}
+.pad.down{background:var(--btn);color:#14302a}
+#bL{left:calc(14px + env(safe-area-inset-left,0px))}#bR{left:calc(100px + env(safe-area-inset-left,0px))}
+#bN{right:calc(14px + env(safe-area-inset-right,0px));background:#c4561acc}#bB{right:calc(100px + env(safe-area-inset-right,0px))}
+#quit{position:fixed;left:50%;transform:translateX(-50%);top:calc(8px + env(safe-area-inset-top,0px));padding:4px 12px}
+#menu{position:fixed;inset:0;display:flex;overflow:auto;padding:14px;background:#0a1a16b8;touch-action:pan-y}
+.card{margin:auto;width:100%;max-width:440px;box-sizing:border-box;background:var(--panel);border-radius:18px;padding:16px}
+h1{margin:0;font-size:2.2rem;line-height:1.1;color:var(--btn)}h3{margin:12px 0 4px}
+p{margin:6px 0;color:var(--dim)}
+.row{display:flex;gap:8px;margin:6px 0;flex-wrap:wrap}.row>*{flex:1;min-width:0}
+.list{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:6px}
+.list button{display:flex;flex-direction:column;align-items:center;line-height:1.25;padding:8px 4px}
+.list small{font-weight:600;font-size:.75rem}
+.swatch{width:44px;height:16px;border-radius:8px;margin-bottom:3px}
+input[type=range]{width:100%}
+</style>
+<canvas id="c"></canvas>
+<div id="hud" hidden>
+<div id="info"></div><div id="speed"></div><div id="bars"></div><div id="big"></div><div id="nitro"><i id="nbar"></i></div>
+<button id="quit">✕</button>
+<button class="pad" id="bL" aria-label="Left">◀</button><button class="pad" id="bR" aria-label="Right">▶</button>
+<button class="pad" id="bB">Brake</button><button class="pad" id="bN">Nitro</button>
+</div>
+<div id="menu"><div class="card">
+<h1>Highway Race</h1>
+<p id="msg">Gaadiyon se bacho, coins jama karo, sabse pehle finish karo.</p>
+<div id="home">
+<p><b>🪙 <span id="coins">0</span></b> &nbsp; Best score <b id="best">0</b></p>
+<h3>Gaadi</h3><div class="list" id="cars"></div>
+<h3>Sadak</h3><div class="list" id="levels"></div>
+<div class="row"><button id="play" class="go">Race shuru karo</button><button id="endless">Endless (score)</button></div>
+<h3>Dosto ke saath</h3>
+<input type="text" id="name" maxlength="12" placeholder="Aapka naam" aria-label="Aapka naam">
+<div class="row"><button id="create">Room banao</button></div>
+<div class="row"><input type="text" id="code" maxlength="5" placeholder="Room code" aria-label="Room code" autocapitalize="characters"><button id="join">Join</button></div>
+<h3>Setting</h3>
+<label>Steering speed<input type="range" id="steer" min="60" max="160"></label>
+<div class="row"><button id="drag">Drag steering: off</button><button id="gfx">Graphics: High</button><button id="snd">Sound: on</button></div>
+<div class="row"><button id="install">⬇ Install game</button></div><p id="howto" hidden></p>
+<p>PC: ← → ya A D, ↑ ya W nitro, ↓ ya S brake. · <a href="about.html" style="color:var(--btn)">Game ke baare me</a></p>
+</div>
+<div id="lobby" hidden>
+<p>Room code</p><h1 id="room"></h1><p id="who" style="white-space:pre-line"></p>
+<div class="row"><button id="start" class="go">Race start</button><button id="leave">Bahar jao</button></div>
+</div>
+</div></div>
+<script src="three.min.js"></script>
+<script src="peerjs.min.js"></script>
+<script src="game.js"></script>
+</html>
